@@ -10,21 +10,28 @@ class TestCRGetSet(TestCase):
     def setUp(self):
         self.master = redis.StrictRedis(host='localhost', port=6379, db=0)
         self.working = redis.StrictRedis(host='localhost', port=6379, db=1)
+        self.sbb_data = {}
 
     def tearDown(self):
         self.master.flushdb()
         self.working.flushdb()
 
+    def _new_getset(self, should_set=True, sbb_idx=0, contract_idx=0, finalize=False):
+        if should_set:
+            return CRCmdSet(working_db=self.working, master_db=self.master, sbb_idx=sbb_idx, contract_idx=contract_idx,
+                            data=self._new_cr_data(sbb_idx=sbb_idx, finalize=finalize))
+        else:
+            return CRCmdGet(working_db=self.working, master_db=self.master, sbb_idx=sbb_idx, contract_idx=contract_idx,
+                            data=self._new_cr_data(sbb_idx=sbb_idx, finalize=finalize))
+
     def _new_cr_data(self, sbb_idx=0, finalize=False):
         return CRDataContainer(working_db=self.working, master_db=self.master, sbb_idx=sbb_idx, finalize=finalize)
 
     def _new_get(self, sbb_idx=0, contract_idx=0, finalize=False):
-        return CRCmdGet(working_db=self.working, master_db=self.master, sbb_idx=sbb_idx, contract_idx=contract_idx,
-                        data=self._new_cr_data(sbb_idx=sbb_idx, finalize=finalize))
+        return self._new_getset(should_set=False, sbb_idx=0, contract_idx=contract_idx, finalize=finalize)
 
     def _new_set(self, sbb_idx=0, contract_idx=0, finalize=False):
-        return CRCmdSet(working_db=self.working, master_db=self.master, sbb_idx=sbb_idx, contract_idx=contract_idx,
-                        data=self._new_cr_data(sbb_idx=sbb_idx, finalize=finalize))
+        return self._new_getset(should_set=True, sbb_idx=0, contract_idx=contract_idx, finalize=finalize)
 
     def test_get_from_master(self):
         KEY = 'im_a_key'
